@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fraud Rule Tester</title>
+<meta name="description" content="Test a fraud rule on sample transfers: fraud caught versus genuine customers blocked.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --paper:#f6f6fb; --surface:#ffffff; --sunk:#f0f0f7; --fg:#14142b; --muted:#5d5f78; --line:#e5e5ef;
+  --c1:#ff5a4f; --c1s:#ffeceb; --c2:#4f46e5; --c2s:#ecebff; --c3:#e08e00; --c3s:#fff4df; --c4:#df2f7c; --c4s:#fde8f1; --c5:#0e9f9a; --c5s:#e0f6f5;
+  --ok:#14935b; --oks:#e3f5ec;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --shadow:0 20px 44px -26px rgba(31,27,92,.3);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0e0f1d; --paper:#13142a; --surface:#181a33; --sunk:#1e2040; --fg:#eeeefa; --muted:#a3a5c2; --line:#2b2d4d;
+  --c1:#ff7a70; --c1s:#3a1d22; --c2:#8b85ff; --c2s:#242250; --c3:#ffb840; --c3s:#3a2c12; --c4:#ff5fa2; --c4s:#3d1a2d; --c5:#2fd0c9; --c5s:#103535;
+  --ok:#4ad596; --oks:#13321f; --shadow:0 20px 44px -26px rgba(0,0,0,.7); color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--body)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 72px max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--c2)}
+:focus-visible{outline:3px solid var(--c2);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;color:var(--fg);text-decoration:none}
+.dots{display:inline-flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;display:block}
+.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.top nav a{color:var(--muted);text-decoration:none;font-weight:500}
+.top nav a:hover,.top nav a[aria-current]{color:var(--fg)}
+.hero{padding:44px 0 28px;display:flex;flex-direction:column;gap:12px;max-width:70ch}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--h,var(--c2))}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+.hero p{color:var(--muted);font-size:17.5px}
+.note{font-size:13.5px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:22px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel h2{font-size:21px;font-weight:800}
+.label{font:600 11.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field .val{font:600 15px var(--mono);color:var(--h,var(--c2));white-space:nowrap;min-width:5.5em;text-align:right}
+.field .row input[type=range]{flex:1;min-width:0}
+.field small{color:var(--muted);font-size:12.5px;line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--h,var(--c2))}
+input[type=number],input[type=text],select,textarea{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--h,var(--c2));outline:none}
+.check{display:flex;gap:9px;align-items:center;font-size:15px}
+.check input{width:18px;height:18px;accent-color:var(--h,var(--c2))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{border-radius:14px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi b{font-family:var(--display);font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.verdict{border-radius:14px;padding:12px 14px;font-weight:500;font-size:15px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;font:600 14.5px var(--body);text-decoration:none;cursor:pointer;border:1.5px solid var(--fg);background:transparent;color:var(--fg)}
+.btn.solid{background:var(--fg);color:var(--bg)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);background:var(--paper);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font:600 11.5px var(--body);padding:2px 9px;border-radius:999px}
+.p-f{background:var(--c1s);color:var(--c1)} .p-g{background:var(--oks);color:var(--ok)} .p-w{background:var(--c3s);color:var(--c3)} .p-n{background:var(--sunk);color:var(--muted)}
+.bar{height:10px;border-radius:5px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body style="--h:var(--c1)">
+<div class="wrap">
+<div class="top">
+  <a class="brand" href="index.html"><span class="dots" aria-hidden="true"><i style="background:var(--c1)"></i><i style="background:var(--c3)"></i><i style="background:var(--c2)"></i></span>Fraud tools</a>
+  <nav aria-label="Tools">
+    <a href="rule-tester.html" aria-current="page">Rule tester</a>
+    <a href="mule-detector.html">Mule detector</a>
+    <a href="str-builder.html">STR builder</a>
+    <a href="loss-calculator.html">Loss calculator</a>
+    <a href="https://olasubomiafonja.github.io">Portfolio ↗</a>
+  </nav>
+</div>
+<div class="hero">
+  <span class="eyebrow">Tool 01 · Rule tester</span>
+  <h1>Test a fraud rule before it goes live</h1>
+  <p>Every rule catches some fraud and blocks some genuine customers. Set the conditions below and see both, on 400 sample transfers where we already know which were fraud.</p>
+</div>
+<div class="grid">
+  <div class="panel">
+    <h2>Your rule</h2>
+    <div class="btns" role="group" aria-label="Presets">
+      <button class="btn" type="button" data-preset="loose">Too loose</button>
+      <button class="btn" type="button" data-preset="strict">Too strict</button>
+      <button class="btn solid" type="button" data-preset="balanced">Balanced</button>
+    </div>
+    <span class="label">Flag a transfer when ALL ticked conditions are true</span>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="useAmt" checked> Amount is above</label>
+      <div class="row"><input type="range" id="amt" min="0" max="1000000" step="25000" value="125000" aria-label="Amount threshold"><span class="val" id="amtV"></span></div>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="useAge" checked> Account is newer than</label>
+      <div class="row"><input type="range" id="age" min="1" max="90" step="1" value="14" aria-label="Account age in days"><span class="val" id="ageV"></span></div>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="useDev"> Device is used by at least</label>
+      <div class="row"><input type="range" id="dev" min="2" max="6" step="1" value="2" aria-label="Accounts on device"><span class="val" id="devV"></span></div>
+    </div>
+    <label class="check"><input type="checkbox" id="useBen" checked> Beneficiary is new (first payment)</label>
+    <label class="check"><input type="checkbox" id="useNight"> Sent between midnight and 5am</label>
+    <p class="note">The 400 transfers are generated from a fixed seed: 32 are fraud, 368 are genuine. Fraud tends to be larger, from newer accounts and to new beneficiaries, but not always. Genuine customers do those things too.</p>
+  </div>
+  <div class="panel">
+    <h2>What this rule would do</h2>
+    <div class="kpis">
+      <div class="kpi" style="background:var(--c5s)"><b id="kCaught" style="color:var(--c5)"></b><span>fraud caught (of 32)</span></div>
+      <div class="kpi" style="background:var(--c3s)"><b id="kMissed" style="color:var(--c3)"></b><span>fraud missed</span></div>
+      <div class="kpi" style="background:var(--c1s)"><b id="kFp" style="color:var(--c1)"></b><span>genuine customers blocked</span></div>
+      <div class="kpi"><b id="kPrec"></b><span>precision: share of flags that are fraud</span></div>
+      <div class="kpi"><b id="kValue"></b><span>fraud value stopped</span></div>
+      <div class="kpi"><b id="kFlags"></b><span>transfers flagged in total</span></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div>
+      <span class="label">Fraud caught vs genuine customers blocked</span>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+        <div class="bar" title="Fraud caught"><i id="bCaught" style="background:var(--c5)"></i></div>
+        <div class="bar" title="Genuine blocked, out of 368"><i id="bFp" style="background:var(--c1)"></i></div>
+      </div>
+    </div>
+    <span class="label">Flagged transfers (first 12)</span>
+    <div class="tablewrap"><table><thead><tr><th>ID</th><th>Amount</th><th>Account age</th><th>Device users</th><th>New beneficiary</th><th>Time</th><th>Actually</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </div>
+</div>
+<footer><span>Built by <a href="https://olasubomiafonja.github.io">Olasubomi Afonja, CFE</a> · <a href="https://github.com/olasubomiafonja">GitHub</a></span><span>Synthetic data only · runs entirely in your browser</span></footer>
+</div>
+<script>
+(function(){
+  // seeded random so everyone sees the same 400 transfers
+  var s=20261208; function rnd(){s=(s*1664525+1013904223)%4294967296;return s/4294967296;}
+  function pick(a){return a[Math.floor(rnd()*a.length)];}
+  var tx=[];
+  for(var i=0;i<400;i++){
+    var fraud=i<32, t;
+    if(fraud){
+      t={amount:pick([150000,250000,320000,400000,480000,550000,650000,800000,950000]),
+         age:rnd()<.8?1+Math.floor(rnd()*10):15+Math.floor(rnd()*60),
+         dev:rnd()<.55?2+Math.floor(rnd()*4):1,
+         ben:rnd()<.85, hour:rnd()<.45?Math.floor(rnd()*5):6+Math.floor(rnd()*17)};
+    }else{
+      t={amount:rnd()<.85?pick([2000,5000,8000,15000,25000,40000,60000,90000,120000]):pick([200000,320000,450000,600000,900000]),
+         age:rnd()<.12?1+Math.floor(rnd()*13):14+Math.floor(rnd()*700),
+         dev:rnd()<.07?2+Math.floor(rnd()*2):1,
+         ben:rnd()<.3, hour:rnd()<.06?Math.floor(rnd()*5):6+Math.floor(rnd()*17)};
+    }
+    t.fraud=fraud; tx.push(t);
+  }
+  // shuffle and give IDs
+  for(var j=tx.length-1;j>0;j--){var k=Math.floor(rnd()*(j+1));var x=tx[j];tx[j]=tx[k];tx[k]=x;}
+  tx.forEach(function(t,i){t.id='TX'+String(1001+i);});
+  var FRAUD_TOTAL=tx.filter(function(t){return t.fraud}).reduce(function(a,t){return a+t.amount},0);
+
+  var $=function(id){return document.getElementById(id)};
+  var naira=function(n){return '₦'+Math.round(n).toLocaleString('en-NG')};
+  var short=function(n){return n>=1e6?'₦'+(n/1e6).toFixed(1)+'m':n>=1e3?'₦'+Math.round(n/1e3)+'k':'₦'+n};
+  var ids=['useAmt','amt','useAge','age','useDev','dev','useBen','useNight'];
+
+  function run(){
+    var c={useAmt:$('useAmt').checked,amt:+$('amt').value,useAge:$('useAge').checked,age:+$('age').value,
+           useDev:$('useDev').checked,dev:+$('dev').value,useBen:$('useBen').checked,useNight:$('useNight').checked};
+    $('amtV').textContent=short(c.amt); $('ageV').textContent=c.age+' days'; $('devV').textContent=c.dev+' accounts';
+    var any=c.useAmt||c.useAge||c.useDev||c.useBen||c.useNight;
+    var flagged=tx.filter(function(t){
+      if(!any) return false;
+      if(c.useAmt && !(t.amount>c.amt)) return false;
+      if(c.useAge && !(t.age<c.age)) return false;
+      if(c.useDev && !(t.dev>=c.dev)) return false;
+      if(c.useBen && !t.ben) return false;
+      if(c.useNight && !(t.hour<5)) return false;
+      return true;
+    });
+    var caught=flagged.filter(function(t){return t.fraud});
+    var fp=flagged.length-caught.length, missed=32-caught.length;
+    var val=caught.reduce(function(a,t){return a+t.amount},0);
+    var prec=flagged.length?Math.round(100*caught.length/flagged.length):0;
+    $('kCaught').textContent=caught.length; $('kMissed').textContent=missed; $('kFp').textContent=fp;
+    $('kPrec').textContent=flagged.length?prec+'%':'–'; $('kFlags').textContent=flagged.length;
+    $('kValue').textContent=Math.round(100*val/FRAUD_TOTAL)+'%';
+    $('bCaught').style.width=(100*caught.length/32)+'%'; $('bFp').style.width=(100*fp/368)+'%';
+    var v=$('verdict'), msg, bg, col;
+    if(!any){msg='Tick at least one condition to build a rule.';bg='var(--paper)';col='var(--muted)';}
+    else if(fp>=25){msg='Too strict: '+fp+' genuine customers would be blocked. That means complaints, lost loans and a review queue your team can’t keep up with.';bg='var(--c1s)';col='var(--c1)';}
+    else if(missed>=14){msg='Too loose: '+missed+' of 32 fraud transfers get through. Relax one condition at a time so the rule flags more, and watch how many genuine customers that costs.';bg='var(--c3s)';col='var(--c3)';}
+    else if(prec>=50){msg='Good balance: '+caught.length+' of 32 fraud transfers caught, and '+prec+'% of the flags are real fraud. In practice I’d confirm this on more data before going live.';bg='var(--c5s)';col='var(--c5)';}
+    else{msg='Workable, but only '+prec+'% of flags are fraud. Fine for a review queue, too noisy for automatic blocking.';bg='var(--c2s)';col='var(--c2)';}
+    v.textContent=msg; v.style.background=bg; v.style.color=col;
+    $('rows').innerHTML=flagged.slice(0,12).map(function(t){
+      return '<tr><td>'+t.id+'</td><td>'+naira(t.amount)+'</td><td>'+t.age+' d</td><td>'+t.dev+'</td><td>'+(t.ben?'Yes':'No')+'</td><td>'+String(t.hour).padStart(2,'0')+':00</td><td><span class="pill '+(t.fraud?'p-f">Fraud':'p-g">Genuine')+'</span></td></tr>';
+    }).join('') || '<tr><td colspan="7" style="color:var(--muted)">No transfers flagged.</td></tr>';
+  }
+  var P={loose:{useAmt:true,amt:500000,useAge:true,age:7,useDev:false,dev:2,useBen:true,useNight:false},
+         strict:{useAmt:true,amt:100000,useAge:false,age:14,useDev:false,dev:2,useBen:false,useNight:false},
+         balanced:{useAmt:true,amt:125000,useAge:true,age:14,useDev:false,dev:2,useBen:true,useNight:false}};
+  document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListener('click',function(){
+    var p=P[b.dataset.preset]; Object.keys(p).forEach(function(k){var el=$(k); if(el.type==='checkbox') el.checked=p[k]; else el.value=p[k];}); run();
+  })});
+  ids.forEach(function(i){$(i).addEventListener('input',run)});
+  run();
+})();
+</script>
+
+</body>
+</html>

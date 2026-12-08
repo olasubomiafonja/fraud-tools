@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mule Account Detector</title>
+<meta name="description" content="Score accounts for money-mule behaviour and see which signals drove the score.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --paper:#f6f6fb; --surface:#ffffff; --sunk:#f0f0f7; --fg:#14142b; --muted:#5d5f78; --line:#e5e5ef;
+  --c1:#ff5a4f; --c1s:#ffeceb; --c2:#4f46e5; --c2s:#ecebff; --c3:#e08e00; --c3s:#fff4df; --c4:#df2f7c; --c4s:#fde8f1; --c5:#0e9f9a; --c5s:#e0f6f5;
+  --ok:#14935b; --oks:#e3f5ec;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --shadow:0 20px 44px -26px rgba(31,27,92,.3);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0e0f1d; --paper:#13142a; --surface:#181a33; --sunk:#1e2040; --fg:#eeeefa; --muted:#a3a5c2; --line:#2b2d4d;
+  --c1:#ff7a70; --c1s:#3a1d22; --c2:#8b85ff; --c2s:#242250; --c3:#ffb840; --c3s:#3a2c12; --c4:#ff5fa2; --c4s:#3d1a2d; --c5:#2fd0c9; --c5s:#103535;
+  --ok:#4ad596; --oks:#13321f; --shadow:0 20px 44px -26px rgba(0,0,0,.7); color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--body)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 72px max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--c2)}
+:focus-visible{outline:3px solid var(--c2);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;color:var(--fg);text-decoration:none}
+.dots{display:inline-flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;display:block}
+.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.top nav a{color:var(--muted);text-decoration:none;font-weight:500}
+.top nav a:hover,.top nav a[aria-current]{color:var(--fg)}
+.hero{padding:44px 0 28px;display:flex;flex-direction:column;gap:12px;max-width:70ch}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--h,var(--c2))}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+.hero p{color:var(--muted);font-size:17.5px}
+.note{font-size:13.5px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:22px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel h2{font-size:21px;font-weight:800}
+.label{font:600 11.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field .val{font:600 15px var(--mono);color:var(--h,var(--c2));white-space:nowrap;min-width:5.5em;text-align:right}
+.field .row input[type=range]{flex:1;min-width:0}
+.field small{color:var(--muted);font-size:12.5px;line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--h,var(--c2))}
+input[type=number],input[type=text],select,textarea{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--h,var(--c2));outline:none}
+.check{display:flex;gap:9px;align-items:center;font-size:15px}
+.check input{width:18px;height:18px;accent-color:var(--h,var(--c2))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{border-radius:14px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi b{font-family:var(--display);font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.verdict{border-radius:14px;padding:12px 14px;font-weight:500;font-size:15px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;font:600 14.5px var(--body);text-decoration:none;cursor:pointer;border:1.5px solid var(--fg);background:transparent;color:var(--fg)}
+.btn.solid{background:var(--fg);color:var(--bg)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);background:var(--paper);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font:600 11.5px var(--body);padding:2px 9px;border-radius:999px}
+.p-f{background:var(--c1s);color:var(--c1)} .p-g{background:var(--oks);color:var(--ok)} .p-w{background:var(--c3s);color:var(--c3)} .p-n{background:var(--sunk);color:var(--muted)}
+.bar{height:10px;border-radius:5px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.gauge{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;align-content:center;background:conic-gradient(var(--gc,var(--c2)) calc(var(--p,0)*1%),var(--sunk) 0);position:relative;flex:none}
+.gauge::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--surface)}
+.gauge b,.gauge span{position:relative}
+.gauge b{font-family:var(--display);font-size:36px;font-weight:800;line-height:1}
+.gauge span{font:500 11.5px var(--mono);color:var(--muted)}
+.why{display:flex;flex-direction:column;gap:8px}
+.why div{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:center;font-size:14.5px}
+.why b{font:600 13px var(--mono);text-align:right}
+.why .off{color:var(--muted)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--paper)}
+tbody tr.sel td{background:var(--c2s)}
+
+</style>
+</head>
+<body style="--h:var(--c2)">
+<div class="wrap">
+<div class="top">
+  <a class="brand" href="index.html"><span class="dots" aria-hidden="true"><i style="background:var(--c1)"></i><i style="background:var(--c3)"></i><i style="background:var(--c2)"></i></span>Fraud tools</a>
+  <nav aria-label="Tools">
+    <a href="rule-tester.html">Rule tester</a>
+    <a href="mule-detector.html" aria-current="page">Mule detector</a>
+    <a href="str-builder.html">STR builder</a>
+    <a href="loss-calculator.html">Loss calculator</a>
+    <a href="https://olasubomiafonja.github.io">Portfolio ↗</a>
+  </nav>
+</div>
+<div class="hero">
+  <span class="eyebrow">Tool 02 · Mule detector</span>
+  <h1>Is this account a money mule?</h1>
+  <p>Mule accounts receive stolen money and pass it on fast. This tool scores an account on the signals I look for and shows which ones drove the score. Score a sample account, or type in your own numbers.</p>
+</div>
+<div class="grid">
+  <div class="panel">
+    <h2>Account signals</h2>
+    <div class="field"><div class="row"><label class="label" for="age">Account age</label><span class="val" id="ageV"></span></div><input type="range" id="age" min="0" max="365" step="1"><small>New accounts with high volume are a classic mule sign.</small></div>
+    <div class="field"><div class="row"><label class="label" for="senders">Different senders in 24 hours</label><span class="val" id="sendersV"></span></div><input type="range" id="senders" min="0" max="30" step="1"><small>Many unrelated people paying one account in a day.</small></div>
+    <div class="field"><div class="row"><label class="label" for="out">Share moved out within 60 minutes</label><span class="val" id="outV"></span></div><input type="range" id="out" min="0" max="100" step="5"><small>Mules don't hold money. It leaves almost as fast as it arrives.</small></div>
+    <div class="field"><div class="row"><label class="label" for="reports">Senders who reported fraud to their bank</label><span class="val" id="reportsV"></span></div><input type="range" id="reports" min="0" max="5" step="1"></div>
+    <div class="field"><div class="row"><label class="label" for="ratio">Inflow vs stated monthly income</label><span class="val" id="ratioV"></span></div><input type="range" id="ratio" min="0" max="20" step="0.5"><small>Money far beyond what the customer says they earn.</small></div>
+    <label class="check"><input type="checkbox" id="shared"> Pays a beneficiary that other flagged accounts also pay</label>
+  </div>
+  <div class="panel">
+    <h2>Risk score</h2>
+    <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+      <div class="gauge"><b id="score">0</b><span>/ 100</span></div>
+      <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px"><span class="pill" id="band"></span><p id="action" style="font-size:15px"></p></div>
+    </div>
+    <span class="label">What drove the score</span>
+    <div id="why" class="why"></div>
+    <span class="label">Sample accounts · click one to load it</span>
+    <div class="tablewrap"><table><thead><tr><th>Account</th><th>Age</th><th>Senders</th><th>Out ≤60m</th><th>Reports</th><th>Score</th><th>Band</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="note">Weights are illustrative. In a real team I'd set them from reviewed cases and check precision regularly.</p>
+  </div>
+</div>
+<footer><span>Built by <a href="https://olasubomiafonja.github.io">Olasubomi Afonja, CFE</a> · <a href="https://github.com/olasubomiafonja">GitHub</a></span><span>Synthetic data only · runs entirely in your browser</span></footer>
+</div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var SAMPLES=[
+    {id:'ACC-201',age:3,senders:16,out:100,reports:2,ratio:11,shared:true},
+    {id:'ACC-202',age:5,senders:12,out:95,reports:1,ratio:8,shared:true},
+    {id:'ACC-203',age:2,senders:9,out:90,reports:0,ratio:6,shared:false},
+    {id:'ACC-204',age:40,senders:7,out:85,reports:1,ratio:4,shared:true},
+    {id:'ACC-205',age:21,senders:6,out:40,reports:0,ratio:2,shared:false},
+    {id:'ACC-206',age:180,senders:14,out:20,reports:0,ratio:1.5,shared:false},
+    {id:'ACC-207',age:4,senders:2,out:10,reports:0,ratio:0.5,shared:false},
+    {id:'ACC-208',age:300,senders:3,out:30,reports:0,ratio:0.8,shared:false},
+    {id:'ACC-209',age:12,senders:5,out:75,reports:0,ratio:3,shared:false},
+    {id:'ACC-210',age:90,senders:1,out:0,reports:0,ratio:0.3,shared:false}
+  ];
+  // signal rules: [label, points(a), note]
+  function parts(a){
+    return [
+      ['New account', a.age<7?15:a.age<30?8:0, a.age<7?'under 7 days old':a.age<30?'under 30 days old':'older than 30 days'],
+      ['Many senders', a.senders>=10?25:a.senders>=5?15:0, a.senders+' different senders in 24h'],
+      ['Money out fast', a.out>=90?25:a.out>=70?15:0, a.out+'% moved out within an hour'],
+      ['Fraud reports from senders', Math.min(30,a.reports*15), a.reports+' sender report'+(a.reports===1?'':'s')],
+      ['Shared mule beneficiary', a.shared?15:0, a.shared?'pays a known collector account':'no shared beneficiary'],
+      ['Beyond stated income', a.ratio>=5?10:0, a.ratio+'× stated monthly income']
+    ];
+  }
+  function score(a){return Math.min(100,parts(a).reduce(function(t,p){return t+p[1]},0));}
+  function band(s){return s>=70?['High risk','p-f','Restrict the account (PND), escalate to the senders’ banks and open an investigation. Consider an STR.']
+                   :s>=40?['Medium risk','p-w','Send to an analyst for review today. Hold large outbound transfers until it’s cleared.']
+                   :['Low risk','p-g','No action. Keep normal monitoring.'];}
+  var ids=['age','senders','out','reports','ratio','shared'];
+  function read(){return {age:+$('age').value,senders:+$('senders').value,out:+$('out').value,reports:+$('reports').value,ratio:+$('ratio').value,shared:$('shared').checked};}
+  function load(a){ids.forEach(function(k){var el=$(k); if(el.type==='checkbox') el.checked=a[k]; else el.value=a[k];});}
+  function render(){
+    var a=read(), s=score(a), b=band(s);
+    $('ageV').textContent=a.age+' days'; $('sendersV').textContent=a.senders; $('outV').textContent=a.out+'%';
+    $('reportsV').textContent=a.reports; $('ratioV').textContent=a.ratio+'×';
+    $('score').textContent=s;
+    var g=document.querySelector('.gauge'); g.style.setProperty('--p',s);
+    g.style.setProperty('--gc',s>=70?'var(--c1)':s>=40?'var(--c3)':'var(--ok)');
+    var bd=$('band'); bd.textContent=b[0]; bd.className='pill '+b[1]; bd.style.alignSelf='flex-start';
+    $('action').textContent=b[2];
+    $('why').innerHTML=parts(a).map(function(p){
+      return '<div class="'+(p[1]?'':'off')+'"><span><strong>'+p[0]+'</strong> · '+p[2]+'</span><b>'+(p[1]?'+'+p[1]:'0')+'</b></div>';
+    }).join('');
+    document.querySelectorAll('#rows tr').forEach(function(tr){
+      var x=SAMPLES[+tr.dataset.i]; var same=ids.every(function(k){return x[k]===a[k]}); tr.classList.toggle('sel',same);
+    });
+  }
+  var sorted=SAMPLES.map(function(a,i){return {a:a,i:i,s:score(a)}}).sort(function(x,y){return y.s-x.s});
+  $('rows').innerHTML=sorted.map(function(r){var b=band(r.s);
+    return '<tr data-i="'+r.i+'" tabindex="0"><td>'+r.a.id+'</td><td>'+r.a.age+' d</td><td>'+r.a.senders+'</td><td>'+r.a.out+'%</td><td>'+r.a.reports+'</td><td><b>'+r.s+'</b></td><td><span class="pill '+b[1]+'">'+b[0]+'</span></td></tr>';
+  }).join('');
+  document.querySelectorAll('#rows tr').forEach(function(tr){
+    var go=function(){load(SAMPLES[+tr.dataset.i]);render();};
+    tr.addEventListener('click',go); tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  ids.forEach(function(k){$(k).addEventListener('input',render)});
+  load(SAMPLES[0]); render();
+})();
+</script>
+
+</body>
+</html>

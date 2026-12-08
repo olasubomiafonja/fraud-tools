@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fraud Tools · Olasubomi Afonja</title>
+<meta name="description" content="Four browser tools for fraud work: rule tester, mule detector, STR narrative builder and fraud loss calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --paper:#f6f6fb; --surface:#ffffff; --sunk:#f0f0f7; --fg:#14142b; --muted:#5d5f78; --line:#e5e5ef;
+  --c1:#ff5a4f; --c1s:#ffeceb; --c2:#4f46e5; --c2s:#ecebff; --c3:#e08e00; --c3s:#fff4df; --c4:#df2f7c; --c4s:#fde8f1; --c5:#0e9f9a; --c5s:#e0f6f5;
+  --ok:#14935b; --oks:#e3f5ec;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  --shadow:0 20px 44px -26px rgba(31,27,92,.3);
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0e0f1d; --paper:#13142a; --surface:#181a33; --sunk:#1e2040; --fg:#eeeefa; --muted:#a3a5c2; --line:#2b2d4d;
+  --c1:#ff7a70; --c1s:#3a1d22; --c2:#8b85ff; --c2s:#242250; --c3:#ffb840; --c3s:#3a2c12; --c4:#ff5fa2; --c4s:#3d1a2d; --c5:#2fd0c9; --c5s:#103535;
+  --ok:#4ad596; --oks:#13321f; --shadow:0 20px 44px -26px rgba(0,0,0,.7); color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--body)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 72px max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--c2)}
+:focus-visible{outline:3px solid var(--c2);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:800;font-size:17px;color:var(--fg);text-decoration:none}
+.dots{display:inline-flex;gap:3px}.dots i{width:8px;height:8px;border-radius:50%;display:block}
+.top nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.top nav a{color:var(--muted);text-decoration:none;font-weight:500}
+.top nav a:hover,.top nav a[aria-current]{color:var(--fg)}
+.hero{padding:44px 0 28px;display:flex;flex-direction:column;gap:12px;max-width:70ch}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--h,var(--c2))}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+.hero p{color:var(--muted);font-size:17.5px}
+.note{font-size:13.5px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:22px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel h2{font-size:21px;font-weight:800}
+.label{font:600 11.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.field .val{font:600 15px var(--mono);color:var(--h,var(--c2));white-space:nowrap;min-width:5.5em;text-align:right}
+.field .row input[type=range]{flex:1;min-width:0}
+.field small{color:var(--muted);font-size:12.5px;line-height:1.4}
+input[type=range]{width:100%;accent-color:var(--h,var(--c2))}
+input[type=number],input[type=text],select,textarea{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--h,var(--c2));outline:none}
+.check{display:flex;gap:9px;align-items:center;font-size:15px}
+.check input{width:18px;height:18px;accent-color:var(--h,var(--c2))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{border-radius:14px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi b{font-family:var(--display);font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted);line-height:1.35}
+.verdict{border-radius:14px;padding:12px 14px;font-weight:500;font-size:15px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;font:600 14.5px var(--body);text-decoration:none;cursor:pointer;border:1.5px solid var(--fg);background:transparent;color:var(--fg)}
+.btn.solid{background:var(--fg);color:var(--bg)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--line);background:var(--paper);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font:600 11.5px var(--body);padding:2px 9px;border-radius:999px}
+.p-f{background:var(--c1s);color:var(--c1)} .p-g{background:var(--oks);color:var(--ok)} .p-w{background:var(--c3s);color:var(--c3)} .p-n{background:var(--sunk);color:var(--muted)}
+.bar{height:10px;border-radius:5px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:720px){.cards{grid-template-columns:1fr}}
+.card{display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:22px;background:var(--hs);color:var(--fg);text-decoration:none;border:1.5px solid transparent;transition:transform .2s, border-color .2s}
+.card:hover{transform:translateY(-2px);border-color:var(--h)}
+.card .n{font:600 13px var(--mono);color:var(--h)}
+.card h2{font-size:26px;font-weight:800}
+.card p{color:var(--fg);opacity:.8}
+.card .go{margin-top:auto;font-weight:600;color:var(--h)}
+.more{margin-top:28px;display:flex;flex-direction:column;gap:10px}
+
+</style>
+</head>
+<body style="--h:var(--c2)">
+<div class="wrap">
+<div class="top">
+  <a class="brand" href="index.html"><span class="dots" aria-hidden="true"><i style="background:var(--c1)"></i><i style="background:var(--c3)"></i><i style="background:var(--c2)"></i></span>Fraud tools</a>
+  <nav aria-label="Tools">
+    <a href="rule-tester.html">Rule tester</a>
+    <a href="mule-detector.html">Mule detector</a>
+    <a href="str-builder.html">STR builder</a>
+    <a href="loss-calculator.html">Loss calculator</a>
+    <a href="https://olasubomiafonja.github.io">Portfolio ↗</a>
+  </nav>
+</div>
+<div class="hero">
+  <span class="eyebrow">Fraud tools</span>
+  <h1>Small tools for everyday fraud work</h1>
+  <p>Four browser tools that show how I think about fraud decisions: testing a rule before it goes live, scoring mule accounts, writing a clear STR narrative, and making the business case for a control.</p>
+  <p class="note">Everything runs in your browser. Nothing you type is sent or stored anywhere, and all sample data is made up.</p>
+</div>
+<div class="cards">
+  <a class="card" href="rule-tester.html" style="--h:var(--c1);--hs:var(--c1s)"><span class="n">01</span><h2>Fraud rule tester</h2><p>Set a rule's conditions and see, on 400 sample transactions, how much fraud it catches and how many genuine customers it blocks.</p><span class="go">Open tool →</span></a>
+  <a class="card" href="mule-detector.html" style="--h:var(--c2);--hs:var(--c2s)"><span class="n">02</span><h2>Mule account detector</h2><p>Score accounts for money-mule behaviour and see exactly which signals drove each score. Try your own numbers too.</p><span class="go">Open tool →</span></a>
+  <a class="card" href="str-builder.html" style="--h:var(--c5);--hs:var(--c5s)"><span class="n">03</span><h2>STR narrative builder</h2><p>Fill in the facts of a case and get a structured suspicious transaction report narrative, ready to review and edit.</p><span class="go">Open tool →</span></a>
+  <a class="card" href="loss-calculator.html" style="--h:var(--c3);--hs:var(--c3s)"><span class="n">04</span><h2>Fraud loss calculator</h2><p>Put numbers on a fraud control: losses prevented, genuine customers affected, review cost and net value per year.</p><span class="go">Open tool →</span></a>
+</div>
+<div class="more">
+  <span class="label">Also on GitHub</span>
+  <div class="btns">
+    <a class="btn" href="https://github.com/olasubomiafonja/fraud-typology-playbook">Fraud typology playbook</a>
+    <a class="btn" href="https://github.com/olasubomiafonja/fraud-detection-sql-lab">Fraud detection SQL lab</a>
+    <a class="btn" href="https://github.com/olasubomiafonja/fraud-desk-templates">Fraud desk templates</a>
+  </div>
+</div>
+<footer><span>Built by <a href="https://olasubomiafonja.github.io">Olasubomi Afonja, CFE</a> · <a href="https://github.com/olasubomiafonja">GitHub</a></span><span>Synthetic data only · runs entirely in your browser</span></footer>
+</div>
+
+</body>
+</html>
